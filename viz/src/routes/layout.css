@@ -1,0 +1,7 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/nunito-sans';
+
+@theme {
+	--font-sans:
+		'Avenir Next', 'Avenir', 'Nunito Sans Variable', ui-sans-serif, system-ui, sans-serif;
+}
