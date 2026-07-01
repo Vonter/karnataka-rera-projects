@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { formatCell, humanize, isEmpty } from './format';
+	import { docLabel, formatCell, isEmpty } from './format';
 
 	let { data }: { data: Record<string, unknown> } = $props();
 
@@ -22,14 +22,14 @@
 				const base = key.slice(0, -5);
 				const filename = data[base];
 				result.push({
-					label: humanize(base) || 'Document',
+					label: docLabel(base) || 'Document',
 					kind: 'link',
 					text: !isEmpty(filename) ? String(filename) : 'Open ↗',
 					href: String(data[key])
 				});
 			} else if (!linkBases.has(key)) {
 				const cell = formatCell(key, data[key]);
-				result.push({ label: humanize(key), ...cell });
+				result.push({ label: docLabel(key), ...cell });
 			}
 		}
 		return result;

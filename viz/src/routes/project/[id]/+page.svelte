@@ -71,24 +71,11 @@
 	<div class="mt-4 space-y-6">
 		<!-- Header -->
 		<div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm sm:p-6">
-			<div class="flex flex-wrap items-center gap-2">
-				{#if !isEmpty(r.status)}
-					<span
-						class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-medium text-emerald-700 ring-1 ring-emerald-100"
-						>{r.status}</span
-					>
-				{/if}
-				{#if !isEmpty(r.project_type)}
-					<span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600"
-						>{r.project_type}</span
-					>
-				{/if}
-			</div>
-			<h1 class="mt-2 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
+			<h1 class="mt-1 text-2xl font-bold tracking-tight text-slate-900 sm:text-3xl">
 				{r.project_name_full || r.project_name}
 			</h1>
 			<p class="mt-1 text-sm text-slate-500">
-				{r.promoter_name}{#if !isEmpty(r.district)} · {r.district}{/if}
+				{r.promoter_name}
 			</p>
 			<p class="mt-1 font-mono text-xs break-all text-slate-400">{r.reg_number}</p>
 

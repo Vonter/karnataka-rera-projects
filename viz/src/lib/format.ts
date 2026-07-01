@@ -36,6 +36,18 @@ export function humanize(key: string): string {
 		.trim();
 }
 
+/** Label a document key: drop the doc_/promoter_ prefix and trailing Annexure N, keep original case. */
+export function docLabel(key: string): string {
+	const base = key.replace(/_link$/, '');
+	const bare = base.match(/^doc_(\d+)$/);
+	if (bare) return `Document ${bare[1]}`;
+	return base
+		.replace(/^(?:doc|promoter)_/, '')
+		.replace(/_annexure_\d+$/, '')
+		.replace(/_/g, ' ')
+		.trim();
+}
+
 function isCurrencyKey(key: string): boolean {
 	return /(cost|amount|_inr|price)/.test(key) && !/sqm|sq_m/.test(key);
 }
@@ -61,9 +73,14 @@ export function formatCell(key: string, value: unknown): Cell {
 		if (key === 'latitude' || key === 'longitude') return { kind: 'text', text: String(value) };
 		return { kind: 'text', text: num.format(value) };
 	}
-	const str = String(value);
-	if (key.endsWith('_pct') && /^\d+(\.\d+)?$/.test(str.trim())) {
-		return { kind: 'text', text: `${str.trim()}%` };
+	const str = String(value).trim();
+	if (key.endsWith('_pct') && /^\d+(\.\d+)?$/.test(str)) {
+		return { kind: 'text', text: `${str}%` };
+	}
+	if (/^\d+(\.\d+)?$/.test(str)) {
+		const n = Number(str);
+		if (/sqm|sq_m/.test(key)) return { kind: 'text', text: `${num.format(n)} m²` };
+		if (isCurrencyKey(key)) return { kind: 'text', text: inr.format(n) };
 	}
 	return { kind: 'text', text: str };
 }

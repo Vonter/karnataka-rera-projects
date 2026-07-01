@@ -267,7 +267,6 @@ export const SECTIONS: Section[] = [
 		kind: 'scalar',
 		title: 'Plan Modification',
 		fields: [
-			f('modification_comparison', 'Comparison'),
 			f('mod_plan_description', 'Plan Description'),
 			f('mod_ongoing_details', 'Ongoing Details'),
 			f('mod_work_carried_out', 'Work Carried Out'),
@@ -281,6 +280,7 @@ export const SECTIONS: Section[] = [
 			f('mod_modified_plan_approved_date', 'Modified Plan Approved')
 		]
 	},
+	{ kind: 'array', title: 'Plan Modification Comparison', key: 'modification_comparison' },
 	{
 		kind: 'scalar',
 		title: 'Extension Details',

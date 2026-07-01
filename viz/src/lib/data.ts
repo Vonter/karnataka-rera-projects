@@ -1,4 +1,5 @@
 import {
+	asyncBufferFromUrl,
 	parquetMetadataAsync,
 	parquetReadObjects,
 	type AsyncBuffer,
@@ -43,15 +44,10 @@ async function getSource(url: string): Promise<Source> {
 	let promise = sourcePromises.get(url);
 	if (!promise) {
 		promise = (async () => {
-			const response = await fetch(url);
-			if (!response.ok) {
-				throw new Error(`Failed to fetch dataset (${response.status})`);
-			}
-			const arrayBuffer = await response.arrayBuffer();
-			const file: AsyncBuffer = {
-				byteLength: arrayBuffer.byteLength,
-				slice: (start, end) => arrayBuffer.slice(start, end)
-			};
+			// Range-backed buffer: slice() issues HTTP Range requests, so hyparquet
+			// only downloads the footer plus the byte ranges a query actually needs
+			// (falls back to buffering the whole file if the host ignores Range).
+			const file = await asyncBufferFromUrl({ url });
 			const metadata = await parquetMetadataAsync(file);
 			return { file, metadata };
 		})();
@@ -125,7 +121,12 @@ export async function loadProject(projectId: string): Promise<ProjectRecord | nu
 		metadata,
 		compressors,
 		rowStart: rowIndex,
-		rowEnd: rowIndex + 1
+		rowEnd: rowIndex + 1,
+		// The full dataset is a single row group, so without the offset index a
+		// one-row read would still pull every column chunk (~the whole file).
+		// Enabling it limits each column to the offset index plus the page(s)
+		// covering this row.
+		useOffsetIndex: true
 	})) as ProjectRecord[];
 	return rows[0] ?? null;
 }
