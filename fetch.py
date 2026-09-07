@@ -7,7 +7,7 @@ import requests
 import time
 from pathlib import Path
 from bs4 import BeautifulSoup
-from typing import Optional, Set, List
+from typing import Callable, Optional, Set, List
 
 logging.basicConfig(
     level=logging.INFO,
@@ -33,15 +33,26 @@ class RERAFetcher:
         self.session = requests.Session()
         self.session.headers.update(DEFAULT_HEADERS)
     
-    def _make_request(self, method: str, url: str, **kwargs) -> Optional[bytes]:
-        """Make HTTP request with retries and return content or None."""
+    def _make_request(self, method: str, url: str,
+                      validate: Optional[Callable[[bytes], bool]] = None,
+                      **kwargs) -> Optional[bytes]:
+        """Make HTTP request with retries and return content or None.
+
+        A `validate` callable rejects bodies that are HTTP 200 but not usable,
+        so they are retried instead of being saved as if they were good.
+        """
         for attempt in range(1, MAX_RETRIES + 1):
             try:
                 response = self.session.request(method, url, timeout=REQUEST_TIMEOUT, **kwargs)
                 if response.status_code == 200 and response.content:
-                    return response.content
-                logger.warning(f"Request failed: {url} (HTTP {response.status_code}) "
-                               f"[attempt {attempt}/{MAX_RETRIES}]")
+                    if validate is None or validate(response.content):
+                        return response.content
+                    logger.warning(f"Incomplete response: {url} "
+                                   f"({len(response.content):,} bytes) "
+                                   f"[attempt {attempt}/{MAX_RETRIES}]")
+                else:
+                    logger.warning(f"Request failed: {url} (HTTP {response.status_code}) "
+                                   f"[attempt {attempt}/{MAX_RETRIES}]")
             except requests.exceptions.RequestException as e:
                 logger.error(f"Request error for {url}: {e} [attempt {attempt}/{MAX_RETRIES}]")
             except Exception as e:
@@ -90,7 +101,14 @@ class RERAFetcher:
             'Referer': f"{BASE_URL}/projectViewDetails"
         }
         return self._make_request('POST', f"{BASE_URL}/projectDetails",
-                                 data=form_data, headers=headers)
+                                 data=form_data, headers=headers,
+                                 validate=is_complete_project_page)
+
+
+def is_complete_project_page(content: bytes) -> bool:
+    """Reject the two bodies the portal serves with HTTP 200 instead of an error:
+    an "Invalid Request!" stub, and a detail page truncated mid-tag."""
+    return b"Invalid Request" not in content and b"</html>" in content[-300:]
 
 
 def save_file(content: bytes, file_path: Path) -> None:
